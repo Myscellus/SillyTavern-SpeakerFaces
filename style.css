@@ -1,0 +1,24 @@
+/* Speaker Faces */
+.mes_text .sf-face {
+    display: inline-block;
+    vertical-align: middle;
+    object-fit: cover;
+    object-position: top;
+    aspect-ratio: 2 / 3;
+    border-radius: 6px;
+    margin: 0.15em 0.45em 0.15em 0;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.15);
+    cursor: zoom-in;
+}
+.mes_text .sf-face.sf-small { height: 2.4em; }
+.mes_text .sf-face.sf-medium { height: 3.6em; }
+.mes_text .sf-face.sf-large { height: 5.4em; }
+.mes_text .sf-face.sf-zoom { height: 14em; cursor: zoom-out; }
+
+.speaker-faces-settings .sf-buttons { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
+.speaker-faces-settings .sf-who { font-weight: bold; margin: 4px 0; }
+.speaker-faces-settings .sf-list { max-height: 320px; overflow-y: auto; margin-top: 6px; }
+.speaker-faces-settings .sf-row { display: flex; align-items: center; gap: 8px; padding: 2px 0; }
+.speaker-faces-settings .sf-row span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.speaker-faces-settings .sf-thumb { height: 36px; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 4px; }
+.speaker-faces-settings textarea { width: 100%; }

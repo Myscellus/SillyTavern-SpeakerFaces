@@ -1,0 +1,11 @@
+{
+    "display_name": "Speaker Faces",
+    "loading_order": 100,
+    "requires": [],
+    "optional": [],
+    "js": "index.js",
+    "css": "style.css",
+    "author": "Myscellus",
+    "version": "1.0.0",
+    "homePage": "https://github.com/Myscellus/SillyTavern-SpeakerFaces"
+}
