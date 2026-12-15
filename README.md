@@ -3,7 +3,8 @@
 A small SillyTavern extension that does one thing: when a reply labels a speaker, it shows that character's portrait next to the line.
 
 ```
-**Leaf**: "Oh! A new friend!"      →   [portrait] Leaf: "Oh! A new friend!"
+**Leaf**: "Oh! A new friend!"   →   [portrait] Leaf
+                                                "Oh! A new friend!"
 ```
 
 It has no trackers, no stats, no extra generations, and it doesn't touch your lorebook.

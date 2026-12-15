@@ -1,19 +1,45 @@
 /* Speaker Faces */
+/* One speaker line = one row: portrait | name over dialogue */
+.mes_text .sf-line {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75em;
+    margin: 0.6em 0;
+}
 .mes_text .sf-face {
-    display: inline-block;
-    vertical-align: middle;
+    flex: 0 0 auto;
+    display: block;
+    width: auto;
+    aspect-ratio: 2 / 3;
     object-fit: cover;
     object-position: top;
-    aspect-ratio: 2 / 3;
-    border-radius: 6px;
-    margin: 0.15em 0.45em 0.15em 0;
-    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.15);
+    margin: 0;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
     cursor: zoom-in;
+    transition: height 0.15s ease;
 }
-.mes_text .sf-face.sf-small { height: 2.4em; }
-.mes_text .sf-face.sf-medium { height: 3.6em; }
-.mes_text .sf-face.sf-large { height: 5.4em; }
-.mes_text .sf-face.sf-zoom { height: 14em; cursor: zoom-out; }
+.mes_text .sf-face.sf-small { height: 3.2em; }
+.mes_text .sf-face.sf-medium { height: 4.6em; }
+.mes_text .sf-face.sf-large { height: 6.4em; }
+.mes_text .sf-line.sf-zoom { flex-direction: column; }
+.mes_text .sf-line.sf-zoom .sf-face { height: 18em; max-width: 100%; cursor: zoom-out; }
+
+.mes_text .sf-body {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: block;
+}
+.mes_text .sf-name {
+    display: block;
+    font-weight: bold;
+    font-size: 0.85em;
+    letter-spacing: 0.04em;
+    opacity: 0.85;
+    margin: 0.1em 0 0.15em;
+}
+.mes_text .sf-say { display: block; }
 
 .speaker-faces-settings .sf-buttons { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
 .speaker-faces-settings .sf-who { font-weight: bold; margin: 4px 0; }

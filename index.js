@@ -94,27 +94,93 @@ function makeFace(entry) {
     img.alt = entry.name;
     img.title = entry.name;
     img.loading = 'lazy';
-    img.addEventListener('click', (e) => { e.stopPropagation(); img.classList.toggle('sf-zoom'); });
+    img.addEventListener('click', (e) => { e.stopPropagation(); img.closest('.sf-line')?.classList.toggle('sf-zoom'); });
     return img;
 }
 
+const INLINE = /^(STRONG|B|EM|I|SPAN|U|FONT)$/;
+const isBr = (n) => n?.nodeType === Node.ELEMENT_NODE && n.tagName === 'BR';
+const isBlank = (n) => n?.nodeType === Node.TEXT_NODE && !n.textContent.trim();
+
+/** Climb out of inline wrappers whose first content is this node. */
+function lineStartNode(node) {
+    while (node.parentElement && INLINE.test(node.parentElement.tagName) && !node.parentElement.classList.contains('mes_text')) {
+        let prev = node.previousSibling;
+        while (isBlank(prev)) prev = prev.previousSibling;
+        if (prev) break;
+        node = node.parentElement;
+    }
+    return node;
+}
+
+/**
+ * Turn one speaker line into a row: [face] [name / dialogue].
+ * The line runs from `start` up to the next <br> (or the end of its block).
+ */
+function buildRow(start, entry, label) {
+    const block = start.parentNode;
+    const row = document.createElement('span');
+    row.className = 'sf-line';
+    const body = document.createElement('span');
+    body.className = 'sf-body';
+    const name = document.createElement('span');
+    name.className = 'sf-name';
+    name.textContent = label;
+    const say = document.createElement('span');
+    say.className = 'sf-say';
+
+    // Drop the <br> that ended the previous line: the row is a block of its own.
+    let prev = start.previousSibling;
+    while (isBlank(prev)) prev = prev.previousSibling;
+    if (isBr(prev)) prev.remove();
+
+    block.insertBefore(row, start);
+    let n = start;
+    while (n && !isBr(n)) { const next = n.nextSibling; say.appendChild(n); n = next; }
+    if (isBr(n)) n.remove();
+    // Trim leading whitespace left behind by the removed label.
+    const first = say.firstChild;
+    if (first?.nodeType === Node.TEXT_NODE) first.textContent = first.textContent.replace(/^\s+/, '');
+
+    body.append(name, say);
+    row.append(makeFace(entry), body);
+}
+
+/** Undo our changes, if the message still holds exactly what we produced. */
+function restore(mesText) {
+    if (mesText._sfDecorated !== undefined && mesText.innerHTML === mesText._sfDecorated) {
+        mesText.innerHTML = mesText._sfOriginal;
+    }
+    delete mesText._sfDecorated;
+    delete mesText._sfOriginal;
+    mesText.classList.remove('sf-has-faces');
+}
+
 function decorate(mesText, lookup) {
-    if (!mesText || mesText.dataset.sfDone === '1') return;
-    mesText.querySelectorAll('.sf-face').forEach(n => n.remove());
-    let placed = 0;
+    if (!mesText) return;
+    restore(mesText);
+    const original = mesText.innerHTML;
+    const jobs = [];
 
     // 1. Bold labels: <strong>Leaf</strong>: or <strong>Leaf:</strong>
     for (const el of mesText.querySelectorAll('strong, b')) {
-        if (el.closest('q, code, pre')) continue;
+        if (el.closest('q, code, pre, .sf-line')) continue;
         const inner = el.textContent;
-        const after = el.nextSibling?.nodeType === Node.TEXT_NODE ? el.nextSibling.textContent : '';
-        if (!/:\s*$/.test(inner) && !/^\s*:/.test(after)) continue;
-        const entry = lookup.get(cleanName(inner).toLowerCase());
+        const after = el.nextSibling?.nodeType === Node.TEXT_NODE ? el.nextSibling : null;
+        if (!/:\s*$/.test(inner) && !/^\s*:/.test(after?.textContent || '')) continue;
+        const label = cleanName(inner);
+        const entry = lookup.get(label.toLowerCase());
         if (!entry || !atLineStart(el)) continue;
-        const before = el.previousSibling;
-        if (before?.nodeType === Node.TEXT_NODE) before.textContent = before.textContent.replace(/=>\s*$/, '');
-        el.before(makeFace(entry));
-        placed++;
+        jobs.push(() => {
+            const before = el.previousSibling;
+            if (before?.nodeType === Node.TEXT_NODE) before.textContent = before.textContent.replace(/=>\s*$/, '');
+            const start = lineStartNode(el);
+            const anchor = document.createTextNode('');
+            el.parentNode.insertBefore(anchor, el);
+            if (after) after.textContent = after.textContent.replace(/^\s*:\s*/, '');
+            el.remove();
+            buildRow(start === el ? anchor : start, entry, label);
+        });
     }
 
     // 2. Plain labels at a line start: Leaf: "..."  or  =>Leaf:
@@ -125,15 +191,20 @@ function decorate(mesText, lookup) {
         if (t.parentElement?.closest('q, code, pre, strong, b')) continue;
         const m = LABEL.exec(t.textContent);
         if (!m || !atLineStart(t)) continue;
-        const entry = lookup.get(cleanName(m[1]).toLowerCase());
+        const label = cleanName(m[1]);
+        const entry = lookup.get(label.toLowerCase());
         if (!entry) continue;
-        t.textContent = t.textContent.replace(/^(\s*)=>\s*/, '$1'); // hide Wyvern-style "=>" markers
-        t.before(makeFace(entry));
-        placed++;
+        jobs.push(() => {
+            t.textContent = t.textContent.slice(m[0].length);
+            buildRow(lineStartNode(t), entry, label);
+        });
     }
 
-    mesText.dataset.sfDone = '1';
-    if (placed) mesText.classList.add('sf-has-faces');
+    if (!jobs.length) return;
+    jobs.forEach(job => job());
+    mesText.classList.add('sf-has-faces');
+    mesText._sfOriginal = original;
+    mesText._sfDecorated = mesText.innerHTML;
 }
 
 function render(messageId) {
@@ -143,16 +214,12 @@ function render(messageId) {
     const selector = messageId === undefined ? '#chat .mes' : `#chat .mes[mesid="${messageId}"]`;
     for (const mes of document.querySelectorAll(selector)) {
         if (mes.getAttribute('is_user') === 'true') continue;
-        const text = mes.querySelector('.mes_text');
-        if (!text) continue;
-        delete text.dataset.sfDone;
-        decorate(text, lookup);
+        decorate(mes.querySelector('.mes_text'), lookup);
     }
 }
 
 function clearAll() {
-    document.querySelectorAll('#chat .sf-face').forEach(n => n.remove());
-    document.querySelectorAll('#chat .mes_text').forEach(t => { delete t.dataset.sfDone; t.classList.remove('sf-has-faces'); });
+    document.querySelectorAll('#chat .mes_text').forEach(restore);
 }
 
 function rerender() { clearAll(); render(); }
